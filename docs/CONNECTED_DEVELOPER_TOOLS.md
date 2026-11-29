@@ -38,7 +38,7 @@ The GitHub provider used for DYNEX sign-in is separate from the DYNEX GitHub App
 
 ## GitHub App setup
 
-Create a GitHub App for DYNEX (do not use a personal access token).
+Create a GitHub App for DYNEX (do not use a personal access token). Follow [the exact GitHub App setup checklist](./GITHUB_APP_SETUP_CHECKLIST.md).
 
 Suggested settings:
 
@@ -106,7 +106,7 @@ The endpoint enforces a maximum of 30 files, 500 KB per file, 2 MB total, unique
 
 ## Current implementation boundary
 
-The Worker integration backend and database migration are added in this branch. The existing mobile app currently has no DYNEX account sign-in/session layer, so the mobile Connect button must not be exposed until Google/GitHub sign-in and secure session storage are wired. GitHub App credentials, D1, KV, and the app callback scheme also require administrator setup.
+The Worker integration backend, D1 migration, Google/GitHub DYNEX sign-in screen, secure mobile session storage, and Connected Developer Tools navigation are added in this branch. The mobile Connect button is wired to the Worker installation flow. GitHub App credentials, D1, KV, Supabase OAuth provider configuration, and the app callback scheme still require administrator setup before the connection can work.
 
 The code-generation agent is a later stage: it will inspect repository files, propose a plan, ask for approval to write changes, call the pull-request endpoint, and summarize the draft PR. It must never merge or deploy automatically.
 
