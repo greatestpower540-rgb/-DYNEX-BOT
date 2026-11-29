@@ -7,7 +7,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import {
-  View, Text, Image, TextInput, ScrollView, Pressable, StatusBar,
+  View, Text, Image, TextInput, ScrollView, Pressable, StatusBar, AppState,
   StyleSheet, SafeAreaView, KeyboardAvoidingView, Platform, ActivityIndicator,
   Alert, Keyboard, Share, Modal
 } from "react-native";
@@ -54,6 +54,11 @@ export default function App() {
     }).catch(() => {
       if (mounted) setAuthReady(true);
     });
+    supabase.auth.startAutoRefresh();
+    const appStateSubscription = AppState.addEventListener("change", state => {
+      if (state === "active") supabase.auth.startAutoRefresh();
+      else supabase.auth.stopAutoRefresh();
+    });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession || null);
       setAuthReady(true);
@@ -61,6 +66,8 @@ export default function App() {
     return () => {
       mounted = false;
       subscription.unsubscribe();
+      appStateSubscription.remove();
+      supabase.auth.stopAutoRefresh();
     };
   }, []);
   const activeChat = chats.find(c => c.id === activeId) || chats[0];
