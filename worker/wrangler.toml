@@ -12,4 +12,6 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 # Configure in Cloudflare Worker settings:
 # GEMINI_API_KEY        (existing secret)
 # DYNEX_ADMIN_SECRET    (new secret; owner-only API controls)
-# DYNEX_ALLOWED_ORIGIN  (exact origin hosting developers.html)
+# DYNEX_ALLOWED_ORIGIN       (exact origin hosting developers.html)
+# SUPABASE_URL               (DYNEX Supabase project URL)
+# SUPABASE_PUBLISHABLE_KEY   (Supabase publishable key; never use service-role key)
