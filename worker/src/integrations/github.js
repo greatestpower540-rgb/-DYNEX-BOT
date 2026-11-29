@@ -136,7 +136,7 @@ async function connect(request, env, url) {
 
   const installUrl = "https://github.com/apps/" + encodeURIComponent(env.GITHUB_APP_SLUG) +
     "/installations/new?state=" + encodeURIComponent(state);
-  return redirect(installUrl);
+  return json({ authorization_url: installUrl, expires_in_seconds: 600 });
 }
 
 async function callback(request, env, url) {
@@ -387,7 +387,7 @@ export async function handleGithubIntegration(request, env) {
     }});
   }
   try {
-    if (url.pathname === "/integrations/github/connect" && request.method === "GET") return await connect(request, env, url);
+    if (url.pathname === "/integrations/github/connect" && request.method === "POST") return await connect(request, env, url);
     if (url.pathname === "/integrations/github/callback" && request.method === "GET") return await callback(request, env, url);
     if (url.pathname === "/integrations/github/status" && request.method === "GET") return await status(request, env);
     if (url.pathname === "/integrations/github/repos" && request.method === "GET") return await repositories(request, env);
