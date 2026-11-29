@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateChangeSet } from "./github.js";
+import { validateChangeSet, validateReadPath } from "./github.js";
 
 test("accepts a small, normal source change", () => {
   const changes = validateChangeSet([{ path: "src/app.js", content: "export const ok = true;" }]);
@@ -31,4 +31,11 @@ test("rejects duplicate paths, too many files, and oversized content", () => {
   ]));
   assert.throws(() => validateChangeSet(Array.from({ length: 31 }, (_, i) => ({ path: "src/" + i + ".js", content: "" }))));
   assert.throws(() => validateChangeSet([{ path: "large.txt", content: "x".repeat(512_001) }]));
+});
+test("allows normal repository paths but blocks secret and traversal paths from reading", () => {
+  assert.equal(validateReadPath("src/app.js"), "src/app.js");
+  assert.throws(() => validateReadPath("../.env"));
+  assert.throws(() => validateReadPath(".env.local"));
+  assert.throws(() => validateReadPath("config/service.pem"));
+  assert.throws(() => validateReadPath("src\\\\private.js"));
 });
