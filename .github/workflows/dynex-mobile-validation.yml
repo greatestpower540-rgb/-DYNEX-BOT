@@ -5,7 +5,10 @@ on:
     branches:
       - feature/connected-developer-tools
     paths:
-      - "mobile/**"
+      - "mobile/App.js"
+      - "mobile/app.json"
+      - "mobile/src/**"
+      - "mobile/package-lock.json"
       - ".github/workflows/dynex-mobile-validation.yml"
   pull_request:
     paths:
