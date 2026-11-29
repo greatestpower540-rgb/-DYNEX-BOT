@@ -31,6 +31,7 @@ const secureSessionStorage = {
     for (let index = 0; index < chars.length; index += CHUNK_SIZE) {
       parts.push(chars.slice(index, index + CHUNK_SIZE).join(""));
     }
+    if (parts.length > 20) throw new Error("DYNEX session data is too large for secure device storage.");
     const oldCount = Number(await SecureStore.getItemAsync(key + ".chunks") || 0);
     for (let index = 0; index < parts.length; index += 1) {
       await SecureStore.setItemAsync(key + "." + index, parts[index]);
