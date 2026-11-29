@@ -13,7 +13,7 @@ import {
 } from "react-native";
 
 const API_URL = process.env.EXPO_PUBLIC_DYNEX_API_URL || "https://dynex-bot-ai5dcf.destinychukwudi209.workers.dev/chat";
-const API_BASE_URL = API_URL.replace(/\\/chat$/, "");
+const API_BASE_URL = API_URL.replace(/\/chat$/, "");
 const makeId = () => String(Date.now()) + Math.random().toString(36).slice(2, 7);
 const starter = { id: "welcome", role: "assistant", content: "Hi! I'm DYNEX, your AI assistant. Ask me anything — I can explain ideas, help you write, learn, plan, and solve problems." };
 const tools = [
