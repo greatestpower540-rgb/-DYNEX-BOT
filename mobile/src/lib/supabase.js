@@ -5,7 +5,7 @@ import * as SecureStore from "expo-secure-store";
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
-const CHUNK_SIZE = 1500;
+const CHUNK_SIZE = 400;
 
 const secureSessionStorage = {
   async getItem(key) {
