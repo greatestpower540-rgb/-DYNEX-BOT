@@ -24,12 +24,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "extra": {
       "eas": {
         "projectId": "3e316300-3afc-41db-ae23-619e649b6d2b"
       }
-    }
+    },
+    "scheme": "dynexbot"
   }
 }
