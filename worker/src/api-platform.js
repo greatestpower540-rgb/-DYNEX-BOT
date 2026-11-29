@@ -57,6 +57,49 @@ function monthStart() {
 }
 async function developerFromSession(request, env) {
   if (!env.DYNEX_DB) return null;
+  const authorization = request.headers.get("Authorization") || "";
+  const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (bearer) {
+    if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
+    let authUser;
+    try {
+      const authResponse = await fetch(env.SUPABASE_URL.replace(/\\/$/, "") + "/auth/v1/user", {
+        headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + bearer[1] }
+      });
+      if (!authResponse.ok) return null;
+      authUser = await authResponse.json();
+    } catch { return null; }
+    const email = String(authUser?.email || "").trim().toLowerCase();
+    const confirmed = Boolean(authUser?.email_confirmed_at || authUser?.confirmed_at);
+    if (!authUser?.id || !email || !confirmed) return null;
+    let linked = await env.DYNEX_DB.prepare(`SELECT d.id,d.email,d.plan,d.status FROM developer_auth_links l
+      JOIN developers d ON d.id=l.developer_id WHERE l.supabase_user_id=?`).bind(authUser.id).first();
+    if (!linked) {
+      linked = await env.DYNEX_DB.prepare("SELECT id,email,plan,status FROM developers WHERE email=?").bind(email).first();
+      if (!linked) {
+        const developerId = id();
+        const salt = randomHex(16);
+        const unusablePasswordHash = await passwordHash(randomHex(48), salt);
+        try {
+          await env.DYNEX_DB.prepare("INSERT INTO developers(id,email,password_hash,password_salt) VALUES(?,?,?,?)")
+            .bind(developerId, email, unusablePasswordHash, salt).run();
+        } catch {
+          linked = await env.DYNEX_DB.prepare("SELECT id,email,plan,status FROM developers WHERE email=?").bind(email).first();
+        }
+        if (!linked) linked = { id: developerId, email, plan: "free", status: "active" };
+      }
+      try {
+        await env.DYNEX_DB.prepare("INSERT INTO developer_auth_links(supabase_user_id,developer_id,provider) VALUES(?,?,?)")
+          .bind(authUser.id, linked.id, String(authUser.app_metadata?.provider || "oauth").slice(0, 32)).run();
+      } catch {
+        linked = await env.DYNEX_DB.prepare(`SELECT d.id,d.email,d.plan,d.status FROM developer_auth_links l
+          JOIN developers d ON d.id=l.developer_id WHERE l.supabase_user_id=?`).bind(authUser.id).first();
+      }
+    }
+    if (!linked) return null;
+    await env.DYNEX_DB.prepare("UPDATE developers SET last_login_at=datetime('now') WHERE id=?").bind(linked.id).run();
+    return linked;
+  }
   const token = cookie(request, "dynex_dev_session");
   if (!token) return null;
   const hash = await sha256(token);
@@ -79,6 +122,10 @@ async function handleDeveloperRoutes(request, env, url) {
   if (dbError) return dbError;
   const db = env.DYNEX_DB;
   const path = url.pathname;
+
+  if ((path === "/developers/register" || path === "/developers/login") && request.method === "POST") {
+    return json(request, env, { error: "Password sign-in is disabled. Use Google or GitHub with your DYNEX account." }, 410);
+  }
 
   if (path === "/developers/register" && request.method === "POST") {
     const body = await bodyJson(request);
