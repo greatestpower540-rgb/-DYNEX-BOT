@@ -28,12 +28,43 @@ function base64Url(bytes) {
   return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
+function derLength(length) {
+  if (length < 128) return new Uint8Array([length]);
+  const bytes = [];
+  let remaining = length;
+  while (remaining > 0) {
+    bytes.unshift(remaining & 255);
+    remaining = Math.floor(remaining / 256);
+  }
+  return new Uint8Array([0x80 | bytes.length, ...bytes]);
+}
+
+function concatBytes(...parts) {
+  const size = parts.reduce((total, part) => total + part.length, 0);
+  const output = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    output.set(part, offset);
+    offset += part.length;
+  }
+  return output;
+}
+
+function wrapPkcs1AsPkcs8(pkcs1) {
+  const algorithm = new Uint8Array([0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00]);
+  const octetString = concatBytes(new Uint8Array([0x04]), derLength(pkcs1.length), pkcs1);
+  const body = concatBytes(new Uint8Array([0x02, 0x01, 0x00]), algorithm, octetString);
+  return concatBytes(new Uint8Array([0x30]), derLength(body.length), body);
+}
+
 function pemBytes(pem) {
-  const clean = String(pem || "").replace(/\\n/g, "\n").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const source = String(pem || "").replace(/\\n/g, "\n");
+  const isPkcs1 = source.includes("BEGIN RSA PRIVATE KEY");
+  const clean = source.replace(/-----BEGIN [A-Z ]+PRIVATE KEY-----|-----END [A-Z ]+PRIVATE KEY-----|\s/g, "");
   const binary = atob(clean);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes;
+  return isPkcs1 ? wrapPkcs1AsPkcs8(bytes) : bytes;
 }
 
 async function createAppJwt(env) {
