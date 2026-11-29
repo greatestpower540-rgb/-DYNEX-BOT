@@ -1,0 +1,20 @@
+{
+  "dataset_id": "dynex-seed-en",
+  "version": "0.1.0",
+  "source_name": "DYNEX original seed material",
+  "source_location": "project-created",
+  "rights_holder": "DYNEX project contributors",
+  "licence_or_permission": "Record the applicable written permission or project licence before use",
+  "collected_at": "YYYY-MM-DD",
+  "collection_method": "original-authored",
+  "languages": ["en"],
+  "approximate_tokens": 0,
+  "content_categories": ["general-language"],
+  "personal_data_review": "pending",
+  "preprocessing": [],
+  "deduplication": "not-run",
+  "approved_purpose": "pending",
+  "reviewer": null,
+  "approved_at": null,
+  "status": "not-approved"
+}
