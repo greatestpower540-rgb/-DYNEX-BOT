@@ -1,4 +1,5 @@
 // DYNEX media attachments use Expo SDK 58 image, document, and file-system modules.
+// Account sign-in is required only for Connected Developer Tools; existing chat stays available.
 import React, { useEffect, useRef, useState } from "react";
 import ConnectedDeveloperToolsScreen from "./src/screens/ConnectedDeveloperToolsScreen";
 import { supabase } from "./src/lib/supabase";
