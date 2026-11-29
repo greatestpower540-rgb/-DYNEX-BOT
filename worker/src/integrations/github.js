@@ -307,10 +307,14 @@ async function createPullRequest(request, env) {
     const baseSha = baseRef.object?.sha;
     if (!baseSha) throw new Error("Could not read the selected base branch.");
 
+    const baseCommit = await githubRequest(repoPath + "/git/commits/" + encodeURIComponent(baseSha), token);
+    const baseTreeSha = baseCommit.tree?.sha;
+    if (!baseTreeSha) throw new Error("Could not read the base commit tree.");
+
     const tree = await githubRequest(repoPath + "/git/trees", token, {
       method: "POST",
       body: JSON.stringify({
-        base_tree: baseSha,
+        base_tree: baseTreeSha,
         tree: changes.map(change => ({
           path: change.path,
           mode: "100644",
