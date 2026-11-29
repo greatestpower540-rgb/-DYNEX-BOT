@@ -160,7 +160,7 @@ function validBranchName(value) {
 }
 
 function isSensitiveRepositoryPath(path) {
-  return /(^|\/)\.env($|\.)/i.test(path) ||
+  return /(^|\/)\.env($|[./])/i.test(path) ||
     /(^|\/)(\.npmrc|\.netrc|credentials?|secrets?|id_rsa|id_ed25519)(\.|\/|$)/i.test(path) ||
     /(^|\/)[^/]+\.(pem|p12|pfx|key)$/i.test(path) ||
     /(^|\/)\.git(\/|$)/i.test(path);
