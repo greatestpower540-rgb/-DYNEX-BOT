@@ -18,8 +18,8 @@
 9. Deploy the Worker and host the root-level `developers.html`, `css/developers.css`, and `js/developers.js` with the existing website.
 
 ## Routes
-- `POST /developers/register` — create free developer account.
-- `POST /developers/login`, `POST /developers/logout`, `GET /developers/me`.
+- `GET /developers/me` — validates the Supabase access token, links a verified Google/GitHub identity to a developer record, and returns account/usage details.
+- Password-based `/developers/register` and `/developers/login` are disabled; sign-in is Google or GitHub only.
 - `GET|POST /developers/keys`; `DELETE /developers/keys/:id`.
 - `POST /v1/chat/completions` — requires `Authorization: Bearer dnx_live_...`.
 - `GET /v1/models`.
