@@ -37,5 +37,5 @@ test("allows normal repository paths but blocks secret and traversal paths from 
   assert.throws(() => validateReadPath("../.env"));
   assert.throws(() => validateReadPath(".env.local"));
   assert.throws(() => validateReadPath("config/service.pem"));
-  assert.throws(() => validateReadPath("src\\\\private.js"));
+  assert.throws(() => validateReadPath("src\\private.js"));
 });
