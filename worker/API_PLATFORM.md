@@ -14,8 +14,8 @@
 3. From the worker directory, apply both migrations: `npx wrangler d1 migrations apply dynex-api-platform --remote`. Ensure `0001_api_platform.sql` and `0002_supabase_auth_links.sql` are in the migrations folder.
 4. Add Worker secret `DYNEX_ADMIN_SECRET` with a long random value.
 5. Set Worker variable `DYNEX_ALLOWED_ORIGIN` to the exact origin that serves `developers.html`. If the portal is hosted on the same Worker, use that origin.\n6. Set Worker variables `SUPABASE_URL=https://wnbbhetibfjovdoaonhq.supabase.co` and `SUPABASE_PUBLISHABLE_KEY` to the Supabase publishable key for the same project. The publishable key is safe for client use; never use a service-role key here.\n7. In Supabase Authentication → URL Configuration, add the exact portal URL to allowed redirect URLs. In Authentication → Providers, enable Google and GitHub and add each provider's OAuth client ID and secret.
-6. Keep the existing `GEMINI_API_KEY` secret. Never expose it to the browser or mobile app.
-7. Deploy the Worker and host the root-level `developers.html`, `css/developers.css`, and `js/developers.js` with the existing website.
+8. Keep the existing `GEMINI_API_KEY` secret. Never expose it to the browser or mobile app.
+9. Deploy the Worker and host the root-level `developers.html`, `css/developers.css`, and `js/developers.js` with the existing website.
 
 ## Routes
 - `POST /developers/register` — create free developer account.
