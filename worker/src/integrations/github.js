@@ -166,7 +166,7 @@ function isSensitiveRepositoryPath(path) {
 
 function validateReadPath(path) {
   const value = String(path || "");
-  if (!value || value.startsWith("/") || value.includes("\\\\") ||
+  if (!value || value.startsWith("/") || value.includes("\\") ||
       value.split("/").some(part => !part || part === "." || part === "..") ||
       isSensitiveRepositoryPath(value)) {
     throw new Error("That file path is not available for DYNEX to read.");
