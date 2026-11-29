@@ -1,7 +1,9 @@
+import { handleGithubIntegration } from "./integrations/github.js";
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Content-Type": "application/json; charset=utf-8"
 };
 
@@ -17,6 +19,9 @@ async function wait(ms) {
 
 export default {
   async fetch(request, env) {
+    const integrationResponse = await handleGithubIntegration(request, env);
+    if (integrationResponse) return integrationResponse;
+
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
