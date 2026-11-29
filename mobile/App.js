@@ -1,5 +1,7 @@
 // DYNEX media attachments use Expo SDK 58 image, document, and file-system modules.
 import React, { useEffect, useRef, useState } from "react";
+import ConnectedDeveloperToolsScreen from "./src/screens/ConnectedDeveloperToolsScreen";
+import { supabase } from "./src/lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -10,7 +12,8 @@ import {
   Alert, Keyboard, Share, Modal
 } from "react-native";
 
-const API_URL = "https://dynex-bot-ai5dcf.destinychukwudi209.workers.dev/chat";
+const API_URL = process.env.EXPO_PUBLIC_DYNEX_API_URL || "https://dynex-bot-ai5dcf.destinychukwudi209.workers.dev/chat";
+const API_BASE_URL = API_URL.replace(/\\/chat$/, "");
 const makeId = () => String(Date.now()) + Math.random().toString(36).slice(2, 7);
 const starter = { id: "welcome", role: "assistant", content: "Hi! I'm DYNEX, your AI assistant. Ask me anything — I can explain ideas, help you write, learn, plan, and solve problems." };
 const tools = [
@@ -33,7 +36,33 @@ export default function App() {
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [attachment, setAttachment] = useState(null);
+  const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
   const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthReady(true);
+      return;
+    }
+    let mounted = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (mounted) {
+        setSession(data?.session || null);
+        setAuthReady(true);
+      }
+    }).catch(() => {
+      if (mounted) setAuthReady(true);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession || null);
+      setAuthReady(true);
+    });
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
   const activeChat = chats.find(c => c.id === activeId) || chats[0];
   const messages = activeChat?.messages || [starter];
 
@@ -236,6 +265,7 @@ export default function App() {
   const showMoreOptions = () => Alert.alert("DYNEX", "Choose an option.", [
     { text: "Chat history", onPress: () => setScreen("history") },
     { text: "AI tools", onPress: () => setScreen("tools") },
+    { text: "Connected Developer Tools", onPress: () => setScreen("developer") },
     { text: "New conversation", onPress: newChat },
     { text: "Cancel", style: "cancel" }
   ]);
@@ -259,7 +289,15 @@ export default function App() {
           </View>
         </View>
 
-        {screen === "history" ? (
+        {screen === "developer" ? (
+          <ConnectedDeveloperToolsScreen
+            session={session}
+            authReady={authReady}
+            onSignedIn={setSession}
+            onSignOut={async () => { await supabase?.auth.signOut(); setSession(null); }}
+            apiBaseUrl={API_BASE_URL}
+          />
+        ) : screen === "history" ? (
           <View style={styles.page}>
             <Text style={styles.pageTitle}>Your conversations</Text>
             <TextInput style={styles.search} placeholder="Search chats..." placeholderTextColor="#929A94" value={search} onChangeText={setSearch} />
@@ -285,6 +323,11 @@ export default function App() {
             <ScrollView contentContainerStyle={styles.toolGrid}>
               {tools.map(item => <Pressable key={item[1]} style={styles.toolCard} onPress={() => quickTools(item)}><Text style={styles.toolIcon}>{item[0]}</Text><Text style={styles.toolTitle}>{item[1]}</Text><Text style={styles.toolHint}>Start with DYNEX ↗</Text></Pressable>)}
             </ScrollView>
+            <Pressable style={styles.toolCard} onPress={() => setScreen("developer")}>
+              <Text style={styles.toolIcon}>🔗</Text>
+              <Text style={styles.toolTitle}>Connected Developer Tools</Text>
+              <Text style={styles.toolHint}>Authorize GitHub repositories ↗</Text>
+            </Pressable>
           </View>
         ) : (
           <ScrollView ref={scrollRef} style={styles.chat} contentContainerStyle={styles.chatContent} keyboardShouldPersistTaps="handled">
@@ -356,6 +399,7 @@ export default function App() {
             <Pressable style={styles.drawerItem} onPress={() => { setScreen("chat"); setDrawerOpen(false); }}><Text style={styles.drawerItemIcon}>⌂</Text><Text style={styles.drawerItemText}>Chat</Text></Pressable>
             <Pressable style={styles.drawerItem} onPress={() => { setScreen("history"); setDrawerOpen(false); }}><Text style={styles.drawerItemIcon}>☷</Text><Text style={styles.drawerItemText}>Chat history</Text></Pressable>
             <Pressable style={styles.drawerItem} onPress={() => { setScreen("tools"); setDrawerOpen(false); }}><Text style={styles.drawerItemIcon}>✣</Text><Text style={styles.drawerItemText}>AI tools</Text></Pressable>
+            <Pressable style={styles.drawerItem} onPress={() => { setScreen("developer"); setDrawerOpen(false); }}><Text style={styles.drawerItemIcon}>⌘</Text><Text style={styles.drawerItemText}>Connected Developer Tools</Text></Pressable>
             <Text style={styles.drawerSection}>Recent conversations</Text>
             <ScrollView style={styles.drawerRecent}>
               {chats.slice(0, 12).map(chat => <Pressable key={chat.id} style={styles.drawerChat} onPress={() => { setActiveId(chat.id); setScreen("chat"); setDrawerOpen(false); }}>
