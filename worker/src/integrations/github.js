@@ -151,6 +151,120 @@ async function listUserInstallations(env, userId) {
   return result.results || [];
 }
 
+function validRepositoryName(value) {
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(value || ""));
+}
+
+function validBranchName(value) {
+  return /^[A-Za-z0-9._/-]{1,120}$/.test(String(value || "")) && !String(value).includes("..");
+}
+
+function isSensitiveRepositoryPath(path) {
+  return /(^|\/)(\.env($|\.)|\.npmrc$|\.netrc$|credentials?($|\.)|secrets?($|\.)|id_rsa$|id_ed25519$|.*\.(pem|p12|pfx|key))$/i.test(path) ||
+    /(^|\/)\.git(\/|$)/i.test(path);
+}
+
+function validateReadPath(path) {
+  const value = String(path || "");
+  if (!value || value.startsWith("/") || value.includes("\\\\") ||
+      value.split("/").some(part => !part || part === "." || part === "..") ||
+      isSensitiveRepositoryPath(value)) {
+    throw new Error("That file path is not available for DYNEX to read.");
+  }
+  return value;
+}
+
+async function findAuthorizedRepository(env, userId, repositoryName) {
+  const installations = await listUserInstallations(env, userId);
+  for (const installation of installations) {
+    try {
+      const token = await getInstallationToken(env, installation.installation_id);
+      const data = await githubRequest("/installation/repositories?per_page=100", token);
+      const repository = (data.repositories || []).find(item =>
+        String(item.full_name || "").toLowerCase() === repositoryName.toLowerCase()
+      );
+      if (repository) return { token, installation, repository };
+    } catch {}
+  }
+  return null;
+}
+
+function repositoryApiPath(repositoryName) {
+  return "/repos/" + repositoryName.split("/").map(encodeURIComponent).join("/");
+}
+
+async function readRepositoryTree(request, env, url) {
+  const bindingError = requireBindings(env);
+  if (bindingError) return bindingError;
+  const auth = await requireDynexUser(request, env);
+  if (auth.error) return auth.error;
+  const repositoryName = url.searchParams.get("repository_full_name") || "";
+  if (!validRepositoryName(repositoryName)) return json({ error: "Choose a valid repository." }, 400);
+
+  const access = await findAuthorizedRepository(env, auth.user.id, repositoryName);
+  if (!access) return json({ error: "This repository is not included in a GitHub installation connected to your DYNEX account." }, 403);
+
+  try {
+    const branch = url.searchParams.get("branch") || access.repository.default_branch || "main";
+    if (!validBranchName(branch)) return json({ error: "The branch name is invalid." }, 400);
+    const repoPath = repositoryApiPath(access.repository.full_name);
+    const ref = await githubRequest(repoPath + "/git/ref/heads/" + branch.split("/").map(encodeURIComponent).join("/"), access.token);
+    const commit = await githubRequest(repoPath + "/git/commits/" + encodeURIComponent(ref.object.sha), access.token);
+    const tree = await githubRequest(repoPath + "/git/trees/" + encodeURIComponent(commit.tree.sha) + "?recursive=1", access.token);
+    const files = (tree.tree || [])
+      .filter(item => item.type === "blob" && !isSensitiveRepositoryPath(item.path))
+      .slice(0, 2000)
+      .map(item => ({ path: item.path, size: item.size || 0 }));
+    return json({
+      repository: access.repository.full_name,
+      branch,
+      files,
+      truncated: Boolean(tree.truncated) || (tree.tree || []).length > 2000
+    });
+  } catch (error) {
+    return json({ error: error.message || "Could not read the repository file tree." }, error.status === 404 ? 404 : 502);
+  }
+}
+
+async function readRepositoryFile(request, env, url) {
+  const bindingError = requireBindings(env);
+  if (bindingError) return bindingError;
+  const auth = await requireDynexUser(request, env);
+  if (auth.error) return auth.error;
+  const repositoryName = url.searchParams.get("repository_full_name") || "";
+  if (!validRepositoryName(repositoryName)) return json({ error: "Choose a valid repository." }, 400);
+
+  let path;
+  try { path = validateReadPath(url.searchParams.get("path")); }
+  catch (error) { return json({ error: error.message }, 400); }
+
+  const access = await findAuthorizedRepository(env, auth.user.id, repositoryName);
+  if (!access) return json({ error: "This repository is not included in a GitHub installation connected to your DYNEX account." }, 403);
+
+  try {
+    const ref = url.searchParams.get("ref") || access.repository.default_branch || "main";
+    if (!validBranchName(ref)) return json({ error: "The branch or commit reference is invalid." }, 400);
+    const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+    const data = await githubRequest(
+      repositoryApiPath(access.repository.full_name) + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(ref),
+      access.token
+    );
+    if (data.type !== "file" || !data.content || data.encoding !== "base64") {
+      return json({ error: "DYNEX can read text files only." }, 415);
+    }
+    if (Number(data.size || 0) > 512_000) return json({ error: "This file is too large for the first DYNEX code-reading version." }, 413);
+    const binary = atob(String(data.content).replace(/\s/g, ""));
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    let content;
+    try { content = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch { return json({ error: "This file is not UTF-8 text and cannot be read by this version." }, 415); }
+    return json({ repository: access.repository.full_name, path, ref, content, size: data.size || bytes.length });
+  } catch (error) {
+    return json({ error: error.message || "Could not read this repository file." }, error.status === 404 ? 404 : 502);
+  }
+}
+
 async function connect(request, env, url) {
   const bindingError = requireBindings(env);
   if (bindingError) return bindingError;
@@ -422,6 +536,8 @@ export async function handleGithubIntegration(request, env) {
     if (url.pathname === "/integrations/github/callback" && request.method === "GET") return await callback(request, env, url);
     if (url.pathname === "/integrations/github/status" && request.method === "GET") return await status(request, env);
     if (url.pathname === "/integrations/github/repos" && request.method === "GET") return await repositories(request, env);
+    if (url.pathname === "/integrations/github/tree" && request.method === "GET") return await readRepositoryTree(request, env, url);
+    if (url.pathname === "/integrations/github/file" && request.method === "GET") return await readRepositoryFile(request, env, url);
     if (url.pathname === "/integrations/github/pull-requests" && request.method === "POST") return await createPullRequest(request, env);
     if (url.pathname === "/integrations/github" && request.method === "DELETE") return await disconnect(request, env, url);
     return json({ error: "GitHub integration endpoint not found." }, 404);
@@ -430,4 +546,4 @@ export async function handleGithubIntegration(request, env) {
   }
 }
 
-export { validateChangeSet };
+export { validateChangeSet, validateReadPath };
