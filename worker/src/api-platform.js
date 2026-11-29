@@ -100,12 +100,7 @@ async function developerFromSession(request, env) {
     await env.DYNEX_DB.prepare("UPDATE developers SET last_login_at=datetime('now') WHERE id=?").bind(linked.id).run();
     return linked;
   }
-  const token = cookie(request, "dynex_dev_session");
-  if (!token) return null;
-  const hash = await sha256(token);
-  return env.DYNEX_DB.prepare(`SELECT d.id,d.email,d.plan,d.status FROM developer_sessions s
-    JOIN developers d ON d.id=s.developer_id WHERE s.token_hash=? AND s.expires_at > datetime('now')`)
-    .bind(hash).first();
+  return null;
 }
 async function issueSession(db, developerId) {
   const token = randomHex(32);
