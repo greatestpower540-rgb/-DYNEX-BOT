@@ -58,7 +58,7 @@ function monthStart() {
 async function developerFromSession(request, env) {
   if (!env.DYNEX_DB) return null;
   const authorization = request.headers.get("Authorization") || "";
-  const bearer = authorization.match(/^Bearer\\s+(.+)$/i);
+  const bearer = authorization.match(/^Bearer\s+(.+)$/i);
   if (bearer) {
     if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
     let authUser;
