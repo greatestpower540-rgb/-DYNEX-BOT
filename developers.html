@@ -14,8 +14,14 @@
     <section id="account" class="workspace">
       <div class="section-head"><div><div class="eyebrow">DEVELOPER CONSOLE</div><h2>Your API workspace</h2></div><span id="connection" class="status">Checking service…</span></div>
       <div id="authPanel" class="panel auth-grid">
-        <form id="loginForm"><h3>Welcome back</h3><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Sign in</button><p id="loginMessage" class="message"></p></form>
-        <form id="registerForm"><h3>Create developer account</h3><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" minlength="10" autocomplete="new-password" required><small>At least 10 characters.</small></label><button class="secondary" type="submit">Create free account</button><p id="registerMessage" class="message"></p></form>
+        <div class="oauth-panel">
+          <h3>Sign in to DYNEX BOT</h3>
+          <p>Use one account across DYNEX BOT and the Developer API.</p>
+          <button id="googleSignIn" class="primary" type="button">Continue with Google</button>
+          <button id="githubSignIn" class="secondary" type="button">Continue with GitHub</button>
+          <p id="authMessage" class="message" role="status"></p>
+          <small>Only Google and GitHub sign-in are available.</small>
+        </div>
       </div>
       <div id="dashboard" hidden>
         <div class="stats"><article class="panel"><small>PLAN</small><strong id="planValue">Free</strong></article><article class="panel"><small>MONTHLY REQUESTS</small><strong id="usageValue">0 / 1,000</strong></article><article class="panel"><small>ACTIVE API KEYS</small><strong id="keyCount">0</strong></article></div>
@@ -34,5 +40,7 @@
   }'</code></pre></div><div class="docs-grid"><article class="panel"><h3>Authentication</h3><p>Send your key in the Authorization Bearer header. Never place secret keys in browser code, public repositories or mobile app bundles.</p></article><article class="panel"><h3>Available endpoints</h3><p><code>POST /v1/chat/completions</code> — generate a response<br><code>GET /v1/models</code> — list available models</p></article></div></section>
   </main>
   <footer>DYNEX BOT API · BUILD WITH INTELLIGENCE</footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>window.DYNEX_SUPABASE_URL = "https://wnbbhetibfjovdoaonhq.supabase.co"; window.DYNEX_SUPABASE_KEY = "sb_publishable_yJEv_Sv4ENpHJJe98bjkIA_mr5MVQFr";</script>
   <script src="js/developers.js"></script>
 </body></html>
