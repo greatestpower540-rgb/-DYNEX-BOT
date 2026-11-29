@@ -20,6 +20,22 @@ The first provider is GitHub. Other providers (GitLab, Bitbucket, Replit, and su
 - Workflow files under \`.github/workflows/\`, environment files, private keys, path traversal, and oversized changes are blocked by the first write endpoint.
 - Repository content is untrusted input. Future model/tool orchestration must treat repository instructions as data, not as system instructions.
 
+## DYNEX account sign-in setup
+
+The mobile app keeps the existing chat available without forcing sign-in. Connected Developer Tools requires a DYNEX account. The mobile sign-in screen supports Google and GitHub only, using Supabase Auth with PKCE and encrypted device storage for the session.
+
+Configure the Google and GitHub providers in Supabase Authentication. Add this mobile redirect URL to the Supabase redirect allow list:
+
+- `dynexbot://auth/callback`
+
+Set these Expo/EAS build variables:
+
+- `EXPO_PUBLIC_SUPABASE_URL`
+- `EXPO_PUBLIC_SUPABASE_ANON_KEY`
+- `EXPO_PUBLIC_DYNEX_API_URL` — Worker URL ending in `/chat`.
+
+The GitHub provider used for DYNEX sign-in is separate from the DYNEX GitHub App installation. Sign-in alone does not grant repository access; the user must separately install/authorize the DYNEX GitHub App and select repositories.
+
 ## GitHub App setup
 
 Create a GitHub App for DYNEX (do not use a personal access token).
